@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our Places</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fbf6f1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💞</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#fbf6f1; --surface:#ffffff; --surface-2:#f5ede6; --line:#eaded4;
+  --text:#2b2220; --muted:#7c6d67; --accent:#d9536f; --accent-ink:#fff; --accent-soft:#fbe3e8;
+  --green:#3f8f6b; --green-soft:#e1f1e8; --shadow:0 1px 2px rgba(60,30,20,.06),0 4px 16px rgba(60,30,20,.06);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1617; --surface:#251e20; --surface-2:#2f2629; --line:#3b3034;
+    --text:#f3e9e6; --muted:#b3a29e; --accent:#ef7590; --accent-ink:#2a0f16; --accent-soft:#4a2530;
+    --green:#6cc79c; --green-soft:#1f3a2d; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1617; --surface:#251e20; --surface-2:#2f2629; --line:#3b3034;
+  --text:#f3e9e6; --muted:#b3a29e; --accent:#ef7590; --accent-ink:#2a0f16; --accent-soft:#4a2530;
+  --green:#6cc79c; --green-soft:#1f3a2d; --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 96px}
+header{padding:28px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(28px,6vw,40px);line-height:1.1;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:6px}
+.sub b{color:var(--accent);font-weight:600}
+.icon-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;height:40px;min-width:40px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.icon-btn:hover{background:var(--surface-2)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stat .n{font-family:Fraunces,Georgia,serif;font-size:26px;font-weight:600;line-height:1.1}
+.stat .l{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:999px;width:max-content;max-width:100%;overflow-x:auto}
+.tab{border:0;background:transparent;padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.search{flex:1 1 160px;min-width:0;height:42px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn{border:0;border-radius:999px;height:42px;padding:0 18px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--surface);border:1px solid var(--line)}
+.btn.green{background:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.card-top{display:flex;gap:12px;align-items:flex-start}
+.emoji{width:42px;height:42px;flex:none;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:22px}
+.card h3{margin:0;font-size:16px;font-weight:600;line-height:1.3;word-break:break-word}
+.meta{color:var(--muted);font-size:13px}
+.notes{font-size:14px;white-space:pre-wrap;word-break:break-word}
+.hearts{color:var(--accent);letter-spacing:1px}
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.sm{height:34px;padding:0 12px;font-size:13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--text)}
+.sm:hover{background:var(--surface-2)}
+.sm.go{background:var(--green-soft);border-color:transparent;color:var(--green);font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.empty{text-align:center;color:var(--muted);padding:48px 16px;border:1px dashed var(--line);border-radius:var(--radius)}
+.empty .big{font-size:40px}
+#map{height:min(70vh,560px);border-radius:var(--radius);border:1px solid var(--line);z-index:0}
+.leaflet-popup-content{font:14px/1.4 Inter,system-ui,sans-serif}
+.pin{font-size:24px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:500;height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(217,83,111,.35);font-size:16px}
+dialog{border:0;border-radius:20px;padding:0;background:var(--surface);color:var(--text);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(30,15,15,.45)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0;font-size:22px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:500}
+input[type=text],input[type=url],input[type=date],input[type=password],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rate button{border:0;background:none;font-size:26px;cursor:pointer;padding:0 2px;color:var(--line)}
+.rate button.on{color:var(--accent)}
+.results{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.results button{border:0;border-bottom:1px solid var(--line);background:var(--bg);text-align:left;padding:8px 12px;cursor:pointer;font-size:13px}
+.results button:last-child{border-bottom:0}
+.results button:hover{background:var(--surface-2)}
+.loc{font-size:13px;color:var(--green)}
+.dlg-actions{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:4px}
+.dlg-actions .right{display:flex;gap:8px;margin-left:auto}
+.danger{color:#c0392b;background:none;border:0;cursor:pointer;font-weight:500}
+.surprise{text-align:center;padding:28px 20px}
+.surprise .big{font-size:56px}
+.surprise h2{font-size:28px;margin:8px 0}
+#gate{min-height:100dvh;display:grid;place-items:center;padding:16px}
+#gate .box{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px;width:min(380px,100%);text-align:center;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+#gate .err{color:#c0392b;font-size:14px;min-height:1.2em}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:1000;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.sync{font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+@media (max-width:520px){.row{grid-template-columns:1fr}.stat .n{font-size:22px}.fab{left:16px;right:16px}}
+</style>
+</head>
+<body>
+
+<div id="gate" hidden>
+  <form class="box" id="gateForm">
+    <div style="font-size:44px">💞</div>
+    <h1 style="font-size:28px">Our Places</h1>
+    <p class="sub" style="margin:0">Just for the two of us. Enter our passcode.</p>
+    <input type="password" id="gatePass" placeholder="Passcode" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">Open</button>
+    <div class="err" id="gateErr"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 id="title">Our Places</h1>
+        <div class="sub" id="subtitle"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="sync" id="sync"></span>
+        <button class="icon-btn" id="surpriseBtn" title="Pick a place for us">🎲 <span>Surprise me</span></button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="n" id="sWant">0</div><div class="l">want to go</div></div>
+      <div class="stat"><div class="n" id="sBeen">0</div><div class="l">places together</div></div>
+      <div class="stat"><div class="n" id="sDays">–</div><div class="l" id="sDaysL">days together</div></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="want" aria-selected="true">💭 Want to go</button>
+      <button class="tab" role="tab" data-tab="been" aria-selected="false">💖 Been there</button>
+      <button class="tab" role="tab" data-tab="map" aria-selected="false">🗺️ Map</button>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" id="q" type="search" placeholder="Search name, area, notes…">
+      <select id="sort" class="icon-btn" style="height:42px" aria-label="Sort">
+        <option value="new">Newest</option>
+        <option value="name">A–Z</option>
+        <option value="rating">Top rated</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+
+    <div id="list" class="grid"></div>
+    <div id="mapWrap" hidden><div id="map"></div></div>
+  </div>
+  <button class="btn primary fab" id="addBtn">＋ Add a place</button>
+</div>
+
+<dialog id="editDlg">
+  <form class="dlg" id="editForm" method="dialog">
+    <h2 id="editTitle">Add a place</h2>
+    <label>Name<input type="text" name="name" required placeholder="e.g. Little Tokyo Ramen"></label>
+    <div>
+      <div style="font-size:13px;color:var(--muted);font-weight:500;margin-bottom:6px">Type</div>
+      <div class="seg" id="catSeg"></div>
+    </div>
+    <div>
+      <div style="font-size:13px;color:var(--muted);font-weight:500;margin-bottom:6px">Status</div>
+      <div class="seg" id="statusSeg">
+        <button type="button" data-v="want">💭 Want to go</button>
+        <button type="button" data-v="been">💖 Been there</button>
+      </div>
+    </div>
+    <label>Find on map
+      <div style="display:flex;gap:6px">
+        <input type="text" id="findQ" placeholder="Search a place or address">
+        <button type="button" class="sm" id="findBtn" style="height:auto">Search</button>
+      </div>
+    </label>
+    <div class="results" id="findResults" hidden></div>
+    <div class="loc" id="locInfo"></div>
+    <div class="row">
+      <label>Area / city<input type="text" name="area" placeholder="e.g. Thonglor, Bangkok"></label>
+      <label>Link (Google Maps, IG…)<input type="url" name="link" placeholder="https://"></label>
+    </div>
+    <label>Notes<textarea name="notes" placeholder="What to order, who recommended it, why we want to go…"></textarea></label>
+    <div id="beenFields" class="row">
+      <label>When we went<input type="date" name="visited"></label>
+      <div><div style="font-size:13px;color:var(--muted);font-weight:500">Our rating</div><div class="rate" id="rate"></div></div>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="danger" id="delBtn">Delete</button>
+      <div class="right">
+        <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="surpriseDlg">
+  <div class="dlg surprise" id="surpriseBody"></div>
+</dialog>
+
+<dialog id="settingsDlg">
+  <form class="dlg" id="settingsForm" method="dialog">
+    <h2>Settings</h2>
+    <label>Site title<input type="text" name="title" placeholder="Our Places"></label>
+    <div class="row">
+      <label>Your name<input type="text" name="name1"></label>
+      <label>Partner's name<input type="text" name="name2"></label>
+    </div>
+    <label>Together since<input type="date" name="since"></label>
+    <label>I am…<select name="me" id="meSel"></select></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="sm" id="exportBtn">⬇️ Export backup</button>
+      <label class="sm" style="flex-direction:row;color:var(--text);font-weight:400;cursor:pointer">⬆️ Import<input type="file" id="importFile" accept="application/json" hidden></label>
+      <button type="button" class="sm" id="themeBtn">🌓 Theme</button>
+      <button type="button" class="sm" id="logoutBtn" hidden>🔒 Lock</button>
+    </div>
+    <div class="dlg-actions">
+      <span class="sync" id="modeInfo"></span>
+      <div class="right">
+        <button type="button" class="btn ghost" id="setCancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+const CATS = [
+  ['restaurant','🍜','Restaurant'], ['cafe','☕','Café'], ['dessert','🍰','Dessert'],
+  ['bar','🍸','Bar'], ['trip','✈️','Trip'], ['activity','🎡','Activity'],
+  ['shopping','🛍️','Shopping'], ['other','📍','Other'],
+];
+const CAT = Object.fromEntries(CATS.map(([k,e,l]) => [k,{e,l}]));
+const LS_DATA = 'ourplaces:data', LS_PASS = 'ourplaces:pass', LS_ME = 'ourplaces:me', LS_THEME = 'ourplaces:theme';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} },
+};
+
+let data = { settings:{}, places:[], deleted:[] };
+let mode = 'local';          // 'cloud' when /api/data works
+let pass = store.get(LS_PASS) || '';
+let tab = 'want', cat = 'all';
+let map, markers;
+
+// ---------- theme ----------
+function applyTheme(){ const t = store.get(LS_THEME); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+applyTheme();
+
+// ---------- storage ----------
+function loadLocal(){
+  try { const d = JSON.parse(store.get(LS_DATA)); if (d && Array.isArray(d.places)) data = { settings:{}, deleted:[], ...d }; } catch {}
+}
+function saveLocal(){ store.set(LS_DATA, JSON.stringify(data)); }
+
+async function api(method, body){
+  const r = await fetch('/api/data', {
+    method, headers: { 'x-passcode': pass, ...(body ? {'content-type':'application/json'} : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let j = null; try { j = await r.json(); } catch {}
+  return { status: r.status, body: j };
+}
+
+let saveTimer, saving = false, pending = false;
+function setSync(t){ $('#sync').textContent = t; }
+function persist(){
+  saveLocal();
+  if (mode !== 'cloud') return;
+  setSync('Saving…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushCloud, 400);
+}
+async function pushCloud(){
+  if (saving) { pending = true; return; }
+  saving = true;
+  try {
+    const r = await api('PUT', data);
+    if (r.status === 200) { data = r.body.data; saveLocal(); render(); setSync('Saved ✓'); }
+    else if (r.status === 401) { lock(); }
+    else setSync('Not saved – will retry');
+  } catch { setSync('Offline – saved on this device'); }
+  saving = false;
+  if (pending) { pending = false; pushCloud(); }
+}
+async function pullCloud(){
+  try {
+    const r = await api('GET');
+    if (r.status === 200) {
+      // keep any edits made on this device while offline
+      const local = data; data = r.body.data;
+      if (local.places.length || local.deleted.length) mergeInto(local);
+      saveLocal(); render(); setSync('Synced ✓');
+    }
+    else if (r.status === 401) lock();
+  } catch { setSync('Offline'); }
+}
+function mergeInto(other){
+  const del = new Map((data.deleted||[]).map(d=>[d.id,d]));
+  (other.deleted||[]).forEach(d => del.set(d.id,d));
+  const m = new Map(data.places.map(p=>[p.id,p]));
+  let changed = false;
+  for (const p of other.places) {
+    const c = m.get(p.id);
+    if (!c || (p.updatedAt||0) > (c.updatedAt||0)) { m.set(p.id,p); changed = true; }
+  }
+  data.places = [...m.values()].filter(p => !del.has(p.id));
+  data.deleted = [...del.values()];
+  if ((other.settings?.updatedAt||0) > (data.settings?.updatedAt||0)) { data.settings = other.settings; changed = true; }
+  if (changed) setTimeout(persist, 0);
+}
+
+// ---------- boot ----------
+async function boot(){
+  loadLocal();
+  let probe;
+  try { probe = await api('GET'); } catch { probe = null; }
+  if (probe && (probe.status === 200 || probe.status === 401) && probe.body) {
+    mode = 'cloud';
+    if (probe.status === 401) { showGate(); return; }
+    const local = data; data = probe.body.data;
+    if (local.places.length) mergeInto(local);
+    saveLocal();
+  }
+  showApp();
+}
+function showGate(msg=''){ $('#app').hidden = true; $('#gate').hidden = false; $('#gateErr').textContent = msg; $('#gatePass').focus(); }
+function showApp(){ $('#gate').hidden = true; $('#app').hidden = false; render(); if (mode==='cloud') setSync('Synced ✓'); }
+function lock(){ pass = ''; store.del(LS_PASS); showGate('Please enter the passcode again.'); }
+$('#gateForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  pass = $('#gatePass').value.trim();
+  try {
+    const r = await api('GET');
+    if (r.status === 200) { store.set(LS_PASS, pass); const local=data; data = r.body.data; if (local.places.length) mergeInto(local); saveLocal(); showApp(); }
+    else showGate(r.status === 401 ? 'That’s not it 🙈' : 'Something went wrong. Try again.');
+  } catch { showGate('Can’t reach the server.'); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mode==='cloud' && pass && !$('#app').hidden) pullCloud(); });
+
+// ---------- helpers ----------
+const S = () => data.settings || {};
+const names = () => [S().name1 || 'Me', S().name2 || 'You'];
+const me = () => store.get(LS_ME) || '';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2200); }
+function fmtDate(d){ if(!d) return ''; const x=new Date(d+'T00:00:00'); return isNaN(x)?'':x.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); }
+function hearts(n){ return n ? '♥'.repeat(n) + '<span style="opacity:.25">' + '♥'.repeat(5-n) + '</span>' : ''; }
+function mapsUrl(p){
+  if (p.link) return p.link;
+  if (p.lat!=null) return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name,p.area].filter(Boolean).join(' '))}`;
+}
+function coordsFromLink(u){
+  if (!u) return null;
+  const m = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  return m ? { lat:+m[1], lng:+m[2] } : null;
+}
+
+// ---------- render ----------
+function filtered(status){
+  const q = $('#q').value.trim().toLowerCase();
+  let list = data.places.filter(p => (!status || p.status === status) && (cat==='all' || p.category===cat));
+  if (q) list = list.filter(p => [p.name,p.area,p.notes].join(' ').toLowerCase().includes(q));
+  const s = $('#sort').value;
+  list.sort((a,b) => s==='name' ? a.name.localeCompare(b.name)
+    : s==='rating' ? (b.rating||0)-(a.rating||0)
+    : status==='been' ? (b.visited||'').localeCompare(a.visited||'') || (b.createdAt-a.createdAt)
+    : b.createdAt-a.createdAt);
+  return list;
+}
+function render(){
+  const st = S();
+  document.title = st.title || 'Our Places';
+  $('#title').textContent = st.title || 'Our Places';
+  const [n1,n2] = names();
+  $('#subtitle').innerHTML = (st.name1 || st.name2) ? `${esc(n1)} <b>♥</b> ${esc(n2)}` : 'Everywhere we’ve been & everywhere we want to go';
+  $('#sWant').textContent = data.places.filter(p=>p.status==='want').length;
+  $('#sBeen').textContent = data.places.filter(p=>p.status==='been').length;
+  if (st.since) {
+    const days = Math.floor((Date.now() - new Date(st.since+'T00:00:00')) / 864e5);
+    $('#sDays').textContent = days.toLocaleString(); $('#sDaysL').textContent = 'days together';
+  } else { $('#sDays').textContent = '♥'; $('#sDaysL').textContent = 'set “together since” in ⚙️'; }
+
+  // chips
+  const counts = {}; data.places.forEach(p => { if (tab==='map' || p.status===tab) counts[p.category]=(counts[p.category]||0)+1; });
+  $('#chips').innerHTML = [['all','✨','All']].concat(CATS.filter(c=>counts[c[0]])).map(([k,e,l]) =>
+    `<button class="chip" data-cat="${k}" aria-pressed="${cat===k}">${e} ${l}${k!=='all'?` <span style="opacity:.6">${counts[k]}</span>`:''}</button>`).join('');
+
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab===tab));
+  $('#surpriseBtn').hidden = tab === 'been';
+  if (tab === 'map') { $('#list').hidden = true; $('#mapWrap').hidden = false; renderMap(); return; }
+  $('#list').hidden = false; $('#mapWrap').hidden = true;
+
+  const list = filtered(tab);
+  if (!list.length) {
+    const any = data.places.some(p=>p.status===tab);
+    $('#list').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">${tab==='want'?'🗺️':'📸'}</div>
+      ${any ? 'Nothing matches that filter.' : tab==='want' ? 'No places yet — add the first spot you both want to try!' : 'Places you’ve been together will show up here.'}</div>`;
+    return;
+  }
+  $('#list').innerHTML = list.map(p => {
+    const c = CAT[p.category] || CAT.other;
+    const metaBits = [p.area && esc(p.area), p.status==='been' && p.visited && fmtDate(p.visited), p.addedBy && `added by ${esc(p.addedBy)}`].filter(Boolean);
+    return `<article class="card">
+      <div class="card-top"><div class="emoji">${c.e}</div><div style="min-width:0;flex:1">
+        <h3>${esc(p.name)}</h3>
+        <div class="meta">${metaBits.join(' · ') || c.l}</div>
+        ${p.status==='been' && p.rating ? `<div class="hearts" aria-label="${p.rating} of 5">${hearts(p.rating)}</div>` : ''}
+      </div></div>
+      ${p.notes ? `<div class="notes">${esc(p.notes)}</div>` : ''}
+      <div class="card-actions">
+        ${p.status==='want' ? `<button class="sm go" data-went="${p.id}">✓ We went!</button>` : ''}
+        <a class="sm" href="${esc(mapsUrl(p))}" target="_blank" rel="noopener">📍 Open</a>
+        <button class="sm" data-edit="${p.id}">✏️ Edit</button>
+      </div></article>`;
+  }).join('');
+}
+function renderMap(){
+  if (!window.L) { $('#map').innerHTML = '<div class="empty">Map couldn’t load.</div>'; return; }
+  if (!map) {
+    map = L.map('map', { zoomControl: true }).setView([13.75, 100.5], 11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+    }).addTo(map);
+    markers = L.layerGroup().addTo(map);
+  }
+  setTimeout(() => map.invalidateSize(), 50);
+  markers.clearLayers();
+  const pts = filtered(null).filter(p => p.lat != null);
+  pts.forEach(p => {
+    const c = CAT[p.category] || CAT.other;
+    const icon = L.divIcon({ className:'', html:`<div class="pin" style="${p.status==='want'?'opacity:.75':''}">${p.status==='been'?'💖':c.e}</div>`, iconSize:[28,28], iconAnchor:[14,14] });
+    L.marker([p.lat,p.lng], { icon }).addTo(markers).bindPopup(
+      `<b>${esc(p.name)}</b><br><span style="color:#888">${c.e} ${c.l} · ${p.status==='been'?'Been there 💖':'Want to go 💭'}</span>
+       ${p.notes?`<br>${esc(p.notes).slice(0,140)}`:''}<br><a href="${esc(mapsUrl(p))}" target="_blank" rel="noopener">Open in maps</a>`);
+  });
+  if (pts.length) map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lng])).pad(0.2), { maxZoom: 15 });
+}
+
+// ---------- events ----------
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; cat = 'all'; render(); });
+$('#chips').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; render(); } };
+$('#q').oninput = render; $('#sort').onchange = render;
+$('#list').onclick = e => {
+  const ed = e.target.closest('[data-edit]'), went = e.target.closest('[data-went]');
+  if (ed) openEdit(data.places.find(p => p.id === ed.dataset.edit));
+  if (went) { const p = data.places.find(x => x.id === went.dataset.went); openEdit(p, { status:'been', visited: new Date().toISOString().slice(0,10) }); }
+};
+$('#addBtn').onclick = () => openEdit(null, { status: tab==='been' ? 'been' : 'want', category: cat!=='all' ? cat : 'restaurant' });
+
+// ---------- edit dialog ----------
+let editing = null, draft = {};
+$('#catSeg').innerHTML = CATS.map(([k,e,l]) => `<button type="button" data-v="${k}">${e} ${l}</button>`).join('');
+$('#rate').innerHTML = [1,2,3,4,5].map(n => `<button type="button" data-v="${n}" aria-label="${n} hearts">♥</button>`).join('');
+function syncEditUI(){
+  document.querySelectorAll('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v===draft.category));
+  document.querySelectorAll('#statusSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v===draft.status));
+  document.querySelectorAll('#rate button').forEach(b => b.classList.toggle('on', +b.dataset.v <= (draft.rating||0)));
+  $('#beenFields').hidden = draft.status !== 'been';
+  $('#locInfo').textContent = draft.lat!=null ? `📍 Pinned on map (${(+draft.lat).toFixed(4)}, ${(+draft.lng).toFixed(4)})` : '';
+}
+function openEdit(p, preset={}){
+  editing = p;
+  draft = { category:'restaurant', status:'want', rating:0, lat:null, lng:null, ...(p||{}), ...preset };
+  const f = $('#editForm');
+  f.name.value = draft.name || ''; f.area.value = draft.area || ''; f.link.value = draft.link || '';
+  f.notes.value = draft.notes || ''; f.visited.value = draft.visited || '';
+  $('#findQ').value = ''; $('#findResults').hidden = true;
+  $('#editTitle').textContent = p ? (preset.status==='been' && p.status==='want' ? 'How was it? 💖' : 'Edit place') : 'Add a place';
+  $('#delBtn').hidden = !p;
+  syncEditUI();
+  $('#editDlg').showModal();
+}
+$('#catSeg').onclick = e => { const b=e.target.closest('button'); if(b){ draft.category=b.dataset.v; syncEditUI(); } };
+$('#statusSeg').onclick = e => { const b=e.target.closest('button'); if(b){ draft.status=b.dataset.v; if(draft.status==='been' && !$('#editForm').visited.value) $('#editForm').visited.value=new Date().toISOString().slice(0,10); syncEditUI(); } };
+$('#rate').onclick = e => { const b=e.target.closest('button'); if(b){ draft.rating = draft.rating===+b.dataset.v ? 0 : +b.dataset.v; syncEditUI(); } };
+$('#editForm').link.addEventListener('change', e => { const c = coordsFromLink(e.target.value); if (c) { Object.assign(draft,c); syncEditUI(); } });
+$('#cancelBtn').onclick = () => $('#editDlg').close();
+async function findPlace(){
+  const q = $('#findQ').value.trim() || $('#editForm').name.value.trim();
+  if (!q) return;
+  const box = $('#findResults'); box.hidden = false; box.innerHTML = '<button type="button" disabled>Searching…</button>';
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`, { headers:{ 'Accept-Language': navigator.language } });
+    const res = await r.json();
+    box.innerHTML = res.length ? res.map((x,i) => `<button type="button" data-i="${i}">${esc(x.display_name)}</button>`).join('') : '<button type="button" disabled>No results — try adding the city</button>';
+    box.onclick = e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const x = res[+b.dataset.i];
+      draft.lat = +x.lat; draft.lng = +x.lon;
+      const f = $('#editForm');
+      if (!f.name.value) f.name.value = x.name || x.display_name.split(',')[0];
+      if (!f.area.value) { const a = x.address || {}; f.area.value = x.display_name.split(',').slice(1,3).join(',').trim(); }
+      box.hidden = true; syncEditUI();
+    };
+  } catch { box.innerHTML = '<button type="button" disabled>Search unavailable right now</button>'; }
+}
+$('#findBtn').onclick = findPlace;
+$('#findQ').addEventListener('keydown', e => { if (e.key==='Enter') { e.preventDefault(); findPlace(); } });
+$('#editForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  const now = Date.now();
+  const p = {
+    ...(editing||{}),
+    id: editing?.id || uid(),
+    name: f.name.value.trim(), area: f.area.value.trim(), link: f.link.value.trim(), notes: f.notes.value.trim(),
+    category: draft.category, status: draft.status, lat: draft.lat, lng: draft.lng,
+    visited: draft.status==='been' ? f.visited.value : '', rating: draft.status==='been' ? (draft.rating||0) : 0,
+    createdAt: editing?.createdAt || now, updatedAt: now,
+    addedBy: editing?.addedBy || me() || '',
+  };
+  if (!p.name) return;
+  if (editing) data.places = data.places.map(x => x.id===p.id ? p : x); else data.places.push(p);
+  const becameBeen = editing && editing.status==='want' && p.status==='been';
+  $('#editDlg').close();
+  if (becameBeen) { tab = 'been'; toast('Another memory together 💖'); } else toast(editing ? 'Saved' : 'Added ✨');
+  persist(); render();
+});
+$('#delBtn').onclick = () => {
+  if (!editing || !confirm(`Delete “${editing.name}”?`)) return;
+  data.places = data.places.filter(x => x.id !== editing.id);
+  data.deleted = [...(data.deleted||[]), { id: editing.id, at: Date.now() }];
+  $('#editDlg').close(); toast('Deleted'); persist(); render();
+};
+
+// ---------- surprise ----------
+function surprise(){
+  const pool = filtered('want');
+  const body = $('#surpriseBody');
+  if (!pool.length) { body.innerHTML = `<div class="big">🤷</div><h2>Nothing to pick from</h2><p class="sub">Add a few places you want to go first.</p><button class="btn ghost" data-close>OK</button>`; }
+  else {
+    const p = pool[Math.floor(Math.random()*pool.length)];
+    const c = CAT[p.category]||CAT.other;
+    body.innerHTML = `<div class="sub">${cat==='all'?'Let’s go to…':`${c.e} ${CAT[cat].l} pick:`}</div><div class="big">${c.e}</div>
+      <h2 style="font-family:Fraunces,Georgia,serif">${esc(p.name)}</h2>
+      <p class="sub" style="margin:0 0 16px">${esc(p.area||'')}</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn ghost" data-again>🎲 Again</button>
+        <a class="btn primary" style="text-decoration:none" href="${esc(mapsUrl(p))}" target="_blank" rel="noopener">📍 Let’s go</a>
+      </div><p><button class="danger" style="color:var(--muted)" data-close>Close</button></p>`;
+  }
+  if (!$('#surpriseDlg').open) $('#surpriseDlg').showModal();
+}
+$('#surpriseBtn').onclick = surprise;
+$('#surpriseBody').onclick = e => { if (e.target.closest('[data-again]')) surprise(); if (e.target.closest('[data-close]')) $('#surpriseDlg').close(); };
+
+// ---------- settings ----------
+$('#settingsBtn').onclick = () => {
+  const f = $('#settingsForm'), st = S();
+  f.title.value = st.title || ''; f.name1.value = st.name1 || ''; f.name2.value = st.name2 || ''; f.since.value = st.since || '';
+  const [n1,n2] = names();
+  $('#meSel').innerHTML = `<option value="">—</option><option>${esc(n1)}</option><option>${esc(n2)}</option>`;
+  $('#meSel').value = me();
+  $('#logoutBtn').hidden = mode !== 'cloud';
+  $('#modeInfo').textContent = mode==='cloud' ? '☁️ Shared & synced' : '💾 Saved on this device only';
+  $('#settingsDlg').showModal();
+};
+$('#setCancel').onclick = () => $('#settingsDlg').close();
+$('#settingsForm').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target;
+  data.settings = { title: f.title.value.trim(), name1: f.name1.value.trim(), name2: f.name2.value.trim(), since: f.since.value, updatedAt: Date.now() };
+  if (f.me.value) store.set(LS_ME, f.me.value); else store.del(LS_ME);
+  $('#settingsDlg').close(); persist(); render(); toast('Saved');
+});
+$('#themeBtn').onclick = () => {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur = store.get(LS_THEME) || (dark ? 'dark' : 'light');
+  store.set(LS_THEME, cur==='dark' ? 'light' : 'dark'); applyTheme();
+};
+$('#logoutBtn').onclick = () => { $('#settingsDlg').close(); store.del(LS_DATA); data = {settings:{},places:[],deleted:[]}; lock(); };
+$('#exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
+  a.download = `our-places-${new Date().toISOString().slice(0,10)}.json`; a.click();
+};
+$('#importFile').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.places)) throw 0;
+    mergeInto({ settings: d.settings||{}, places: d.places, deleted: d.deleted||[] });
+    persist(); render(); toast(`Imported ${d.places.length} places`);
+  } catch { toast('That file doesn’t look right'); }
+  e.target.value = '';
+};
+
+boot();
+})();
+</script>
+</body>
+</html>
