@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Card For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   Colors
+   ========================================================= */
+:root {
+  --night: #0f1d2b;
+  --night-2: #16293d;
+  --paper: #fbf6ec;
+  --paper-edge: #efe5d2;
+  --ink: #2b2520;
+  --ink-soft: #6b5f55;
+  --red: #b3261e;
+  --red-deep: #8c1a14;
+  --green: #1f5e43;
+  --green-2: #2c7a57;
+  --gold: #d9a441;
+  --gold-soft: #f2d48a;
+  --snow: #ffffff;
+  --shadow: 0 18px 50px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: radial-gradient(ellipse at top, var(--night-2), var(--night) 70%);
+  background-color: var(--night);
+  color: var(--ink);
+  font-family: "Inter", system-ui, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button { font: inherit; cursor: pointer; }
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+/* =========================================================
+   Envelope intro
+   ========================================================= */
+#intro {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; place-items: center; padding: 16px;
+  transition: opacity .8s ease, visibility .8s;
+}
+#intro.gone { opacity: 0; visibility: hidden; }
+.intro-hint { color: var(--gold-soft); font-family: "Caveat", cursive; font-size: 26px; text-align: center; margin-top: 28px; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+
+.envelope {
+  position: relative; width: min(380px, 88vw); aspect-ratio: 3 / 2;
+  background: var(--red); border-radius: 6px; box-shadow: var(--shadow);
+  perspective: 900px;
+}
+.envelope::before { /* side folds */
+  content: ""; position: absolute; inset: 0; border-radius: 6px;
+  background:
+    linear-gradient(to top right, transparent 49.5%, var(--red-deep) 50%) left / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent 49.5%, var(--red-deep) 50%) right / 50% 100% no-repeat;
+  opacity: .55;
+}
+.envelope .flap {
+  position: absolute; left: 0; right: 0; top: 0; height: 60%;
+  transform-origin: top; transition: transform .7s ease;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: linear-gradient(#c8342b, var(--red-deep));
+  z-index: 3;
+}
+.envelope.open .flap { transform: rotateX(180deg); z-index: 0; }
+.envelope .to {
+  position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; z-index: 2;
+  font-family: "Caveat", cursive; font-size: clamp(26px, 7vw, 34px); color: var(--paper);
+}
+.seal {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 64px; height: 64px; border-radius: 50%; border: 0; z-index: 4;
+  background: radial-gradient(circle at 35% 30%, var(--gold-soft), var(--gold) 55%, #a87a22);
+  box-shadow: 0 4px 12px rgba(0,0,0,.4), inset 0 0 0 4px rgba(255,255,255,.15);
+  font-size: 28px; transition: transform .3s;
+  animation: pulse 2s ease-in-out infinite;
+}
+.seal:hover { transform: translate(-50%, -50%) scale(1.08); }
+@keyframes pulse { 50% { box-shadow: 0 4px 12px rgba(0,0,0,.4), 0 0 0 10px rgba(217,164,65,.18); } }
+.envelope.open .seal { opacity: 0; transition: opacity .3s; pointer-events: none; }
+
+/* =========================================================
+   Main card
+   ========================================================= */
+#card { opacity: 0; transform: translateY(30px); transition: opacity 1s ease .3s, transform 1s ease .3s; }
+#card.show { opacity: 1; transform: none; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+
+.topbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.chip {
+  background: rgba(255,255,255,.08); color: var(--paper); border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px; padding: 8px 14px; font-size: 14px;
+}
+.chip:hover { background: rgba(255,255,255,.16); }
+
+.section {
+  background: var(--paper); border-radius: 18px; box-shadow: var(--shadow);
+  padding: clamp(22px, 5vw, 40px); margin-top: 28px; position: relative; overflow: hidden;
+}
+.section h2 {
+  font-family: "Fraunces", serif; font-weight: 600; font-size: clamp(24px, 5vw, 32px);
+  margin: 0 0 6px; color: var(--green);
+}
+.section .sub { color: var(--ink-soft); margin: 0 0 22px; font-size: 15px; }
+
+/* Hero */
+.hero { text-align: center; background: linear-gradient(180deg, var(--paper), #f6ecd9); }
+.hero .eyebrow { font-family: "Caveat", cursive; color: var(--red); font-size: 28px; margin: 0; }
+.hero h1 {
+  font-family: "Fraunces", serif; font-weight: 600; margin: 4px 0 4px;
+  font-size: clamp(34px, 9vw, 60px); line-height: 1.05; color: var(--green);
+}
+.hero h1 span { color: var(--red); display: block; }
+.hero .tip { color: var(--ink-soft); font-size: 15px; margin-top: 4px; }
+
+.tree-box { position: relative; width: min(320px, 80vw); margin: 18px auto 0; }
+.tree-box svg { width: 100%; display: block; }
+.orn {
+  position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0;
+  transform: translate(-50%, -50%); transition: transform .2s;
+  box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), 0 2px 4px rgba(0,0,0,.25);
+}
+.orn::after { content: ""; position: absolute; top: -5px; left: 50%; width: 8px; height: 6px; margin-left: -4px; background: var(--gold); border-radius: 2px; }
+.orn:hover, .orn:focus-visible { transform: translate(-50%, -50%) scale(1.25); outline: none; }
+.orn.seen { box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), 0 0 0 3px var(--gold-soft); }
+.star { position: absolute; left: 50%; top: 2%; transform: translate(-50%, -50%); font-size: 40px; border: 0; background: none; padding: 0; filter: drop-shadow(0 0 8px var(--gold)); animation: twinkle 1.8s ease-in-out infinite; }
+@keyframes twinkle { 50% { filter: drop-shadow(0 0 18px var(--gold)); transform: translate(-50%, -50%) scale(1.08); } }
+.count { margin-top: 14px; font-size: 14px; color: var(--ink-soft); }
+
+/* Letter */
+.letter { background:
+  repeating-linear-gradient(transparent 0 33px, rgba(31,94,67,.12) 33px 34px), var(--paper); }
+.letter .body { font-family: "Caveat", cursive; font-size: clamp(22px, 5vw, 26px); line-height: 34px; color: var(--ink); white-space: pre-line; }
+.letter .sign { text-align: right; font-family: "Caveat", cursive; font-size: 30px; color: var(--red); margin-top: 18px; }
+.stamp { position: absolute; top: 16px; right: 16px; width: 64px; height: 76px; border: 3px dashed var(--red); border-radius: 4px; display: grid; place-items: center; font-size: 34px; transform: rotate(6deg); opacity: .85; }
+
+/* Daily letters */
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; }
+.day {
+  position: relative; aspect-ratio: 1; border-radius: 12px; border: 0;
+  background: var(--green); color: var(--paper); display: grid; place-items: center;
+  box-shadow: 0 4px 0 #154330; transition: transform .15s;
+  padding: 6px;
+}
+.day:nth-child(3n+2) { background: var(--red); box-shadow: 0 4px 0 var(--red-deep); }
+.day:nth-child(3n) { background: #8a6a2a; box-shadow: 0 4px 0 #6a501d; }
+.day:hover { transform: translateY(-3px); }
+.day .n { font-family: "Fraunces", serif; font-size: 30px; font-weight: 600; line-height: 1; }
+.day .d { font-size: 11px; opacity: .85; margin-top: 4px; }
+.day .ic { position: absolute; top: 6px; right: 8px; font-size: 14px; }
+.day.locked { filter: saturate(.35) brightness(.9); }
+.day.read { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Photos */
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 18px; }
+.polaroid {
+  background: #fff; padding: 10px 10px 34px; border: 0; border-radius: 3px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.18); transition: transform .25s; position: relative; text-align: center;
+}
+.polaroid:nth-child(odd) { transform: rotate(-2.5deg); }
+.polaroid:nth-child(even) { transform: rotate(2deg); }
+.polaroid:hover { transform: rotate(0) scale(1.05); z-index: 2; }
+.polaroid .img { aspect-ratio: 1; background: #ddd center / cover no-repeat; display: grid; place-items: center; color: var(--ink-soft); font-size: 12px; padding: 8px; }
+.polaroid .cap { position: absolute; left: 0; right: 0; bottom: 6px; font-family: "Caveat", cursive; font-size: 19px; color: var(--ink); }
+
+/* New year */
+.newyear { background: linear-gradient(180deg, #13243a, #0b1622); color: var(--paper); text-align: center; min-height: 420px; }
+.newyear h2 { color: var(--gold-soft); }
+.newyear .sub { color: #c9d3de; }
+#fw { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.newyear > *:not(canvas) { position: relative; pointer-events: none; }
+.newyear .btn { pointer-events: auto; }
+.cd { display: flex; justify-content: center; gap: clamp(8px, 3vw, 18px); margin: 18px 0 22px; }
+.cd div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 6px; min-width: 64px; }
+.cd b { display: block; font-family: "Fraunces", serif; font-size: clamp(26px, 7vw, 38px); color: var(--gold-soft); }
+.cd small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #c9d3de; }
+.year { font-family: "Fraunces", serif; font-size: clamp(56px, 16vw, 110px); font-weight: 600; color: var(--paper); margin: 8px 0 0; text-shadow: 0 0 30px rgba(242,212,138,.5); }
+
+.btn {
+  background: var(--red); color: #fff; border: 0; border-radius: 999px;
+  padding: 12px 22px; font-weight: 600; box-shadow: 0 4px 0 var(--red-deep);
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--red-deep); }
+.btn.gold { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #a87a22; }
+
+/* Hug */
+.hug { text-align: center; }
+.hug .big { font-size: 64px; border: 0; background: none; transition: transform .15s; padding: 0; }
+.hug .big:active { transform: scale(.85); }
+.float-heart { position: fixed; pointer-events: none; font-size: 26px; z-index: 60; animation: rise 1.4s ease-out forwards; }
+@keyframes rise { to { transform: translateY(-160px) scale(1.4); opacity: 0; } }
+
+/* Modal */
+.modal { position: fixed; inset: 0; z-index: 70; background: rgba(5,10,18,.7); display: none; place-items: center; padding: 16px; }
+.modal.on { display: grid; animation: fade .25s; }
+@keyframes fade { from { opacity: 0; } }
+.modal .box {
+  background: var(--paper); border-radius: 16px; max-width: 480px; width: 100%; max-height: 88vh; overflow: auto;
+  padding: 28px 24px 24px; position: relative; box-shadow: var(--shadow); animation: pop .35s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes pop { from { transform: scale(.85); } }
+.modal .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 26px; color: var(--ink-soft); }
+.modal h3 { font-family: "Fraunces", serif; color: var(--green); margin: 0 0 10px; font-size: 24px; }
+.modal p { font-family: "Caveat", cursive; font-size: 24px; line-height: 1.35; margin: 0; white-space: pre-line; }
+.modal img { width: 100%; border-radius: 8px; margin-top: 14px; display: block; }
+.modal.photo .box { max-width: 720px; padding: 12px; background: #fff; }
+.modal.photo p { text-align: center; margin-top: 8px; }
+
+.foot { text-align: center; color: #9fb0c2; font-size: 13px; margin-top: 36px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="snow"></canvas>
+
+<!-- ===================== ENVELOPE ===================== -->
+<div id="intro">
+  <div>
+    <div class="envelope" id="env">
+      <div class="flap"></div>
+      <div class="to" id="toName"></div>
+      <button class="seal" id="seal" aria-label="Open the envelope">❄️</button>
+    </div>
+    <div class="intro-hint">tap the seal to open ✨</div>
+  </div>
+</div>
+
+<!-- ===================== CARD ===================== -->
+<main id="card" hidden>
+  <div class="wrap">
+    <div class="topbar">
+      <button class="chip" id="musicBtn">🔔 Play music</button>
+      <button class="chip" id="snowBtn">❄️ More snow</button>
+    </div>
+
+    <section class="section hero">
+      <p class="eyebrow" id="heroHi"></p>
+      <h1>Merry Christmas<span>&amp; Happy New Year</span></h1>
+      <p class="tip">Tap the ornaments on the tree — each one hides a little something.</p>
+      <div class="tree-box" id="tree">
+        <svg viewBox="0 0 300 340" aria-hidden="true">
+          <rect x="132" y="290" width="36" height="40" rx="4" fill="#6b4423"/>
+          <polygon points="150,20 230,130 70,130" fill="#2c7a57"/>
+          <polygon points="150,70 255,210 45,210" fill="#24684a"/>
+          <polygon points="150,130 285,295 15,295" fill="#1f5e43"/>
+          <path d="M95 118 Q150 140 205 118" stroke="#f2d48a" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+          <path d="M70 196 Q150 228 230 196" stroke="#f2d48a" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+          <path d="M40 278 Q150 318 260 278" stroke="#f2d48a" stroke-width="3" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>
+        </svg>
+        <button class="star" id="star" aria-label="Star">⭐</button>
+      </div>
+      <p class="count" id="ornCount"></p>
+    </section>
+
+    <section class="section letter">
+      <div class="stamp">🎄</div>
+      <h2>A letter for you</h2>
+      <p class="sub" id="letterSub"></p>
+      <div class="body" id="letterBody"></div>
+      <div class="sign" id="letterSign"></div>
+    </section>
+
+    <section class="section">
+      <h2>While I'm away ✈️</h2>
+      <p class="sub" id="daysSub"></p>
+      <div class="days" id="days"></div>
+    </section>
+
+    <section class="section">
+      <h2>Our moments 📸</h2>
+      <p class="sub">Tap a photo to see it bigger.</p>
+      <div class="photos" id="photos"></div>
+    </section>
+
+    <section class="section newyear" id="nySection">
+      <canvas id="fw"></canvas>
+      <h2>Counting down to</h2>
+      <div class="year" id="nyYear"></div>
+      <div class="cd" id="cd"></div>
+      <p class="sub">Tap anywhere in here to light a firework 🎆</p>
+      <button class="btn gold" id="fwBtn">Make a wish &amp; celebrate</button>
+    </section>
+
+    <section class="section hug">
+      <h2>Miss me? Send a hug</h2>
+      <p class="sub">Tap the bear as many times as you like.</p>
+      <button class="big" id="hugBtn" aria-label="Send a hug">🧸</button>
+      <p class="count" id="hugCount"></p>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="box">
+    <button class="x" id="modalX" aria-label="Close">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* =================================================================
+   ✏️  EDIT EVERYTHING HERE — names, letters, dates, photos
+   Put your photos in the "photos" folder next to this file.
+   ================================================================= */
+const CONFIG = {
+  friendName: "Bestie",          // her name
+  yourName:   "Me",              // your name
+
+  // The main letter. Line breaks are kept as you type them.
+  letter: `Dear Bestie,
+
+Merry Christmas! I can't believe another year has gone by — and what a year it was with you in it.
+
+Thank you for every laugh, every late-night talk, and every time you showed up when I needed you.
+
+I'll be away on a trip for two weeks, so I left you a little letter for each day I'm gone. Open one every day, okay? No peeking ahead (I'll know 👀).
+
+Wishing you the warmest Christmas and the happiest New Year.`,
+  letterSign: "With love, Me ♥",
+
+  // Trip: first day you're away (YYYY-MM-DD). Day 1 unlocks on this date,
+  // Day 2 the next day, and so on.
+  tripStart: "2026-12-20",
+  unlockAll: false,              // set true to test — opens every day right away
+
+  // One note per day away. Add "photo" to show a picture inside the note.
+  daily: [
+    { title: "Day 1",  text: "I've only just left and I already miss you. Go get yourself a hot chocolate — my treat (I'll pay you back 😄).", photo: "" },
+    { title: "Day 2",  text: "Remember that time we laughed so hard we couldn't breathe? Think about that today.", photo: "" },
+    { title: "Day 3",  text: "Today's mission: put on your favourite Christmas song and dance like nobody's watching.", photo: "" },
+    { title: "Day 4",  text: "You are so much stronger and kinder than you give yourself credit for.", photo: "" },
+    { title: "Day 5",  text: "Christmas is almost here! Tell me what you're most excited about.", photo: "" },
+    { title: "Day 6",  text: "Merry Christmas Eve 🎄 Wish I were there to open presents with you.", photo: "" },
+    { title: "Day 7",  text: "MERRY CHRISTMAS!!! 🎅 You're one of the best gifts life gave me.", photo: "" },
+    { title: "Day 8",  text: "Halfway there! Send me a selfie today so I can see your face.", photo: "" },
+    { title: "Day 9",  text: "Watch a cozy movie tonight and pretend I'm stealing your snacks.", photo: "" },
+    { title: "Day 10", text: "Write down three good things that happened to you this year.", photo: "" },
+    { title: "Day 11", text: "Happy almost-New-Year! What's one thing you want to do together in the new year?", photo: "" },
+    { title: "Day 12", text: "Happy New Year's Eve! 🎆 Make a big wish at midnight — I'll make one for you too.", photo: "" },
+    { title: "Day 13", text: "Happy New Year!! 🥂 New year, same us. Can't wait for all our next adventures.", photo: "" },
+    { title: "Day 14", text: "Last letter… because I'm coming home! See you very, very soon 🤍", photo: "" }
+  ],
+
+  // Little messages hidden in the tree ornaments.
+  ornaments: [
+    "You make every day brighter ✨",
+    "Our first memory together still makes me smile.",
+    "Thank you for always listening.",
+    "I wish you peace, health and LOTS of snacks in the new year.",
+    "You're my favourite person to be weird with.",
+    "Coupon: one free hug, redeemable when I'm back 🤗",
+    "May all your dreams come true next year.",
+    "I'm really proud of you."
+  ],
+  starMessage: "You found the star! ⭐ Just like you — the brightest on the tree.",
+
+  // Photos for the gallery (files go in the photos/ folder).
+  photos: [
+    { src: "photos/1.jpg", caption: "us ♥" },
+    { src: "photos/2.jpg", caption: "best day" },
+    { src: "photos/3.jpg", caption: "remember this?" },
+    { src: "photos/4.jpg", caption: "lol" },
+    { src: "photos/5.jpg", caption: "my fave" },
+    { src: "photos/6.jpg", caption: "next time!" }
+  ]
+};
+/* ================================================================= */
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("xmascard:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("xmascard:" + k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- Fill text ---------- */
+$("toName").textContent = "To " + CONFIG.friendName + " ♥";
+$("heroHi").textContent = "Hey " + CONFIG.friendName + "!";
+$("letterSub").textContent = "From " + CONFIG.yourName + ", with all my heart";
+$("letterBody").textContent = CONFIG.letter;
+$("letterSign").textContent = CONFIG.letterSign;
+$("foot").textContent = "Made with love by " + CONFIG.yourName + " · " + new Date().getFullYear();
+
+/* ---------- Modal ---------- */
+function openModal(html, photoMode) {
+  $("modalBody").innerHTML = html;
+  $("modal").classList.toggle("photo", !!photoMode);
+  $("modal").classList.add("on");
+}
+function closeModal() { $("modal").classList.remove("on"); }
+$("modalX").onclick = closeModal;
+$("modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* ---------- Envelope ---------- */
+$("seal").onclick = () => {
+  $("env").classList.add("open");
+  chime(784, 0); chime(988, .12); chime(1175, .24);
+  burstSnow(80);
+  setTimeout(() => {
+    $("intro").classList.add("gone");
+    $("card").hidden = false;
+    requestAnimationFrame(() => $("card").classList.add("show"));
+    sizeFw();
+  }, 800);
+};
+
+/* ---------- Tree ornaments ---------- */
+const ornSpots = [[48,30],[62,34],[38,52],[57,50],[72,58],[30,72],[50,68],[66,78]];
+const ornColors = ["#b3261e","#d9a441","#3d6fb6","#c0392b","#f2d48a","#8e44ad","#e67e22","#ecf0f1"];
+let seen = new Set(store.get("orn", []));
+function updateOrnCount() {
+  const n = Math.min(seen.size, CONFIG.ornaments.length);
+  $("ornCount").textContent = n === CONFIG.ornaments.length
+    ? "You found them all! 🎉" : `${n} / ${CONFIG.ornaments.length} ornaments opened`;
+}
+CONFIG.ornaments.forEach((msg, i) => {
+  const [x, y] = ornSpots[i % ornSpots.length];
+  const b = document.createElement("button");
+  b.className = "orn" + (seen.has(i) ? " seen" : "");
+  b.style.left = x + "%"; b.style.top = y + "%";
+  b.style.background = ornColors[i % ornColors.length];
+  b.setAttribute("aria-label", "Ornament " + (i + 1));
+  b.onclick = () => {
+    chime(660 + i * 60, 0);
+    seen.add(i); store.set("orn", [...seen]); b.classList.add("seen"); updateOrnCount();
+    openModal(`<h3>🎁 Ornament ${i + 1}</h3><p>${esc(msg)}</p>`);
+  };
+  $("tree").appendChild(b);
+});
+updateOrnCount();
+$("star").onclick = () => { burstSnow(60); chime(1319, 0); chime(1568, .15); openModal(`<h3>⭐</h3><p>${esc(CONFIG.starMessage)}</p>`); };
+
+/* ---------- Daily letters ---------- */
+const start = new Date(CONFIG.tripStart + "T00:00:00");
+let read = new Set(store.get("read", []));
+const fmt = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+$("daysSub").textContent = `${CONFIG.daily.length} little letters — one unlocks each day starting ${fmt(start)}.`;
+CONFIG.daily.forEach((day, i) => {
+  const unlockAt = new Date(start); unlockAt.setDate(start.getDate() + i);
+  const b = document.createElement("button");
+  const render = () => {
+    const open = CONFIG.unlockAll || new Date() >= unlockAt;
+    b.className = "day" + (open ? "" : " locked") + (read.has(i) ? " read" : "");
+    b.innerHTML = `<span class="ic">${open ? (read.has(i) ? "💌" : "✉️") : "🔒"}</span>
+      <div><div class="n">${i + 1}</div><div class="d">${fmt(unlockAt)}</div></div>`;
+    return open;
+  };
+  render();
+  b.onclick = () => {
+    if (!render()) {
+      chime(330, 0);
+      openModal(`<h3>🔒 Not yet!</h3><p>This one opens on ${fmt(unlockAt)}.\nNo peeking 👀</p>`);
+      return;
+    }
+    read.add(i); store.set("read", [...read]); render();
+    chime(880, 0); chime(1047, .1);
+    const img = day.photo ? `<img src="${esc(day.photo)}" alt="" onerror="this.remove()">` : "";
+    openModal(`<h3>💌 ${esc(day.title)}</h3><p>${esc(day.text)}</p>${img}`);
+  };
+  $("days").appendChild(b);
+});
+
+/* ---------- Photos ---------- */
+CONFIG.photos.forEach((p) => {
+  const b = document.createElement("button");
+  b.className = "polaroid";
+  b.innerHTML = `<div class="img">add ${esc(p.src)}</div><div class="cap">${esc(p.caption)}</div>`;
+  const probe = new Image();
+  probe.onload = () => { const el = b.querySelector(".img"); el.textContent = ""; el.style.backgroundImage = `url("${p.src}")`; b.dataset.ok = "1"; };
+  probe.src = p.src;
+  b.onclick = () => {
+    if (!b.dataset.ok) { openModal(`<h3>📷 Photo coming soon</h3><p>Put a picture at “${esc(p.src)}”.</p>`); return; }
+    openModal(`<img src="${esc(p.src)}" alt=""><p>${esc(p.caption)}</p>`, true);
+  };
+  $("photos").appendChild(b);
+});
+
+/* ---------- Hugs ---------- */
+let hugs = store.get("hugs", 0);
+const hugText = () => $("hugCount").textContent = hugs ? `${hugs} hug${hugs > 1 ? "s" : ""} sent 🤍` : "";
+hugText();
+$("hugBtn").onclick = (e) => {
+  hugs++; store.set("hugs", hugs); hugText(); chime(523 + (hugs % 8) * 40, 0);
+  const h = document.createElement("div");
+  h.className = "float-heart"; h.textContent = ["💖","🤍","❤️","💛","💚"][hugs % 5];
+  h.style.left = (e.clientX - 13 + (Math.random() * 40 - 20)) + "px"; h.style.top = (e.clientY - 20) + "px";
+  document.body.appendChild(h); setTimeout(() => h.remove(), 1400);
+};
+
+/* ---------- New Year countdown ---------- */
+const now0 = new Date();
+const nyYear = now0.getMonth() === 0 && now0.getDate() <= 7 ? now0.getFullYear() : now0.getFullYear() + 1;
+const nyDate = new Date(nyYear, 0, 1);
+$("nyYear").textContent = nyYear;
+function tick() {
+  let ms = nyDate - new Date();
+  if (ms <= 0) { $("cd").innerHTML = `<div style="padding:10px 18px"><b>🎉 Happy New Year!</b></div>`; return; }
+  const u = [["days", 864e5], ["hours", 36e5], ["mins", 6e4], ["secs", 1e3]];
+  $("cd").innerHTML = u.map(([l, n]) => { const v = Math.floor(ms / n); ms -= v * n; return `<div><b>${v}</b><small>${l}</small></div>`; }).join("");
+}
+tick(); setInterval(tick, 1000);
+
+/* ---------- Snow ---------- */
+const sc = $("snow"), sx = sc.getContext("2d");
+let flakes = [];
+function sizeSnow() { sc.width = innerWidth * devicePixelRatio; sc.height = innerHeight * devicePixelRatio; sx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+function flake(top) { return { x: Math.random() * innerWidth, y: top ? -10 : Math.random() * innerHeight, r: Math.random() * 2.6 + .8, s: Math.random() * .8 + .3, w: Math.random() * 6.28 }; }
+function burstSnow(n) { for (let i = 0; i < n; i++) flakes.push(flake(true)); }
+for (let i = 0; i < 90; i++) flakes.push(flake(false));
+addEventListener("resize", () => { sizeSnow(); sizeFw(); });
+sizeSnow();
+$("snowBtn").onclick = () => burstSnow(150);
+function snowLoop() {
+  sx.clearRect(0, 0, innerWidth, innerHeight);
+  sx.fillStyle = "rgba(255,255,255,.85)";
+  flakes.forEach((f) => {
+    f.y += f.s; f.w += .02; f.x += Math.sin(f.w) * .4;
+    sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 6.28); sx.fill();
+  });
+  flakes = flakes.filter((f, i) => f.y < innerHeight + 10 || (i < 90 && Object.assign(f, flake(true))));
+  if (flakes.length > 400) flakes.length = 400;
+  requestAnimationFrame(snowLoop);
+}
+snowLoop();
+
+/* ---------- Fireworks ---------- */
+const fc = $("fw"), fx = fc.getContext("2d");
+let sparks = [];
+function sizeFw() { const r = fc.getBoundingClientRect(); fc.width = r.width * devicePixelRatio; fc.height = r.height * devicePixelRatio; fx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+function boom(x, y) {
+  const hue = Math.random() * 360;
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * 6.28, v = Math.random() * 4 + 1.5;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: `hsl(${hue + Math.random() * 40},90%,65%)` });
+  }
+  pop();
+}
+fc.addEventListener("click", (e) => { const r = fc.getBoundingClientRect(); boom(e.clientX - r.left, e.clientY - r.top); });
+$("fwBtn").onclick = () => {
+  const r = fc.getBoundingClientRect();
+  for (let i = 0; i < 6; i++) setTimeout(() => boom(Math.random() * r.width, Math.random() * r.height * .5 + 30), i * 280);
+  setTimeout(() => openModal(`<h3>🥂 Happy New Year, ${esc(CONFIG.friendName)}!</h3><p>Here's to another year of us. Make your wish — I hope every bit of it comes true.</p>`), 1900);
+};
+function fwLoop() {
+  const w = fc.clientWidth, h = fc.clientHeight;
+  fx.clearRect(0, 0, w, h);
+  sparks.forEach((p) => {
+    p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .985; p.life -= .012;
+    fx.globalAlpha = Math.max(p.life, 0); fx.fillStyle = p.c;
+    fx.beginPath(); fx.arc(p.x, p.y, 2.2, 0, 6.28); fx.fill();
+  });
+  fx.globalAlpha = 1;
+  sparks = sparks.filter((p) => p.life > 0);
+  requestAnimationFrame(fwLoop);
+}
+fwLoop();
+
+/* ---------- Sound (Web Audio, no files needed) ---------- */
+let ac;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } return ac; }
+function chime(freq, delay, dur = .6, vol = .12) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+}
+function pop() { const a = audio(); if (!a) return; chime(200 + Math.random() * 200, 0, .25, .06); }
+
+// "We Wish You a Merry Christmas" (traditional, public domain)
+const N = { D4:294, E4:330, F4:349, G4:392, A4:440, B4:494, C5:523, D5:587 };
+const tune = [
+  ["D4",1],["G4",1],["G4",.5],["A4",.5],["G4",.5],["F4",.5],["E4",1],["E4",1],
+  ["E4",1],["A4",1],["A4",.5],["B4",.5],["A4",.5],["G4",.5],["F4",1],["D4",1],
+  ["D4",1],["B4",1],["B4",.5],["C5",.5],["B4",.5],["A4",.5],["G4",1],["E4",1],
+  ["D4",.5],["D4",.5],["E4",1],["A4",1],["F4",1],["G4",2]
+];
+let playing = false, musicTimer;
+function playTune() {
+  const beat = .36; let t = 0;
+  tune.forEach(([n, d]) => { chime(N[n], t, d * beat + .4, .09); chime(N[n] * 2, t, d * beat * .8, .02); t += d * beat; });
+  musicTimer = setTimeout(() => playing && playTune(), (t + 1.2) * 1000);
+}
+$("musicBtn").onclick = () => {
+  playing = !playing;
+  $("musicBtn").textContent = playing ? "🔕 Stop music" : "🔔 Play music";
+  if (playing) { audio()?.resume(); playTune(); } else clearTimeout(musicTimer);
+};
+</script>
+</body>
+</html>
